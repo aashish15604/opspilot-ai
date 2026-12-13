@@ -1,4 +1,5 @@
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from mcp_server.tools.diagnostics import get_pool_status as _get_pool_status
 from mcp_server.tools.log_search import search_logs as _search_logs
@@ -18,7 +19,10 @@ def search_logs(keyword: str | None = None, level: str | None = None, limit: int
     limit: maximum lines to return (1 to 50).
     Returns the total number of matches and the matching log lines.
     """
-    return _search_logs(keyword, level, limit)
+    try:
+        return _search_logs(keyword, level, limit)
+    except ValueError as e:
+        raise ToolError(str(e)) from e
 
 
 @mcp.tool()
