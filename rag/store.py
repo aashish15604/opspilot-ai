@@ -1,6 +1,6 @@
 from pathlib import Path
-
 import lancedb
+from lancedb.index import FTS
 from sentence_transformers import SentenceTransformer
 
 from rag.chunking import chunk_all_runbooks
@@ -36,12 +36,14 @@ def build_index() -> int:
             "section": c.section,
             "text": c.text,
             "source_file": c.source_file,
+            "search_text": texts[i],
         }
         for i, c in enumerate(chunks)
     ]
 
     db = lancedb.connect(str(DB_PATH))
-    db.create_table("runbooks", data=rows, mode="overwrite")
+    table = db.create_table("runbooks", data=rows, mode="overwrite")
+    table.create_index("search_text", config=FTS())
     return len(rows)
 
 
@@ -52,3 +54,28 @@ def search(query: str, top_k: int = 3) -> list[dict]:
     db = lancedb.connect(str(DB_PATH))
     table = db.open_table("runbooks")
     return table.search(query_vector).limit(top_k).to_list()
+
+def search_hybrid(query: str, top_k: int = 3, pool: int = 10) -> list[dict]:
+    """Meaning search + keyword search, merged with Reciprocal Rank Fusion."""
+    model = get_model()
+    query_vector = model.encode(query).tolist()
+    db = lancedb.connect(str(DB_PATH))
+    table = db.open_table("runbooks")
+
+    vector_hits = table.search(query_vector).limit(pool).to_list()
+    keyword_hits = (
+        table.search(query, query_type="fts", fts_columns="search_text")
+        .limit(pool)
+        .to_list()
+    )
+
+    scores: dict[tuple, float] = {}
+    rows: dict[tuple, dict] = {}
+    for hits in (vector_hits, keyword_hits):
+        for rank, row in enumerate(hits):
+            key = (row["document"], row["section"])
+            scores[key] = scores.get(key, 0.0) + 1.0 / (60 + rank + 1)
+            rows[key] = row
+
+    best = sorted(scores, key=scores.get, reverse=True)[:top_k]
+    return [rows[k] for k in best]

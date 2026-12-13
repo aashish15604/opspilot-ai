@@ -1,0 +1,11 @@
+[
+  {"question": "Customers cannot pay, the checkout API keeps failing with 500 errors and requests are hanging", "expected": "Database Connection Pool Exhaustion"},
+  {"question": "Our payment service is erroring because it cannot get a database connection", "expected": "Database Connection Pool Exhaustion"},
+  {"question": "Requests are queueing up and then failing, active connections are maxed out", "expected": "Database Connection Pool Exhaustion"},
+  {"question": "Payment errors started right after a traffic spike, the database server looks fine", "expected": "Database Connection Pool Exhaustion"},
+  {"question": "The app server keeps getting killed and restarting, memory goes up all day", "expected": "High Memory Usage"},
+  {"question": "Service is getting slower and slower over several hours with long garbage collection pauses", "expected": "High Memory Usage"},
+  {"question": "Payments are failing but our database and memory look normal, the card provider seems slow", "expected": "Payment Gateway Timeout"},
+  {"question": "Getting 504 errors when charging cards, the third-party processor is not responding", "expected": "Payment Gateway Timeout"},
+  {"question": "How do we avoid duplicate charges when retrying failed payments", "expected": "Payment Gateway Timeout"}
+]
