@@ -16,9 +16,22 @@ async def main() -> None:
     for t in out["trace"]:
         status = "ERROR" if t["is_error"] else "ok"
         print(f"  step {t['step']}: {t['tool']}({t['args']}) -> {status}")
+        if t["note"]:
+            print(f"      {t['note'][:200]}")
     print(f"\nModel turns used: {out['steps']} (limit {MAX_STEPS})")
-    print("\nDIAGNOSIS:")
-    print(out["diagnosis"] or f"(none: {out.get('stopped')})")
+
+    d = out["diagnosis"]
+    if not d:
+        print("\nNO ACCEPTED DIAGNOSIS:", out.get("stopped"))
+        return
+    print("\nROOT CAUSE:", d["root_cause"])
+    print("\nEVIDENCE:")
+    for line in d["evidence"]:
+        print("  -", line)
+    print("\nCITATIONS:", d["citations"])
+    print("\nPROPOSED ACTION:", d["proposed_action"], "| new_pool_size:", d["new_pool_size"])
+    print("RISKS:", d["risks"])
+    print("CONFIDENCE:", d["confidence"])
 
 
 anyio.run(main)
