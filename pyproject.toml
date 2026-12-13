@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "google-genai>=3.9.0",
     "lancedb>=0.42.1",
     "mcp>=2.3.0",
     "pyarrow>=26.0.1",
+    "python-dotenv>=1.2.4",
     "sentence-transformers>=6.3.0",
 ]
 
