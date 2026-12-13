@@ -90,6 +90,10 @@ async def _generate(gemini, **kwargs):
         except (errors.ServerError, errors.ClientError) as e:
             code = getattr(e, "code", None)
             retryable = isinstance(e, errors.ServerError) or code == 429
+            if code == 429 and "per day" in str(e).lower():
+                raise RuntimeError(
+                     "Gemini's daily free-tier quota is used up for this model. Retrying will not help."
+                 ) from e    
             if not retryable or wait is None:
                 raise
             print(f"   (Gemini busy, code {code}. Retrying in {wait}s)")

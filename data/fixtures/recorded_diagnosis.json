@@ -1,0 +1,22 @@
+{
+  "root_cause": "Database connection pool exhaustion in payment-service due to a traffic spike. The pool reached its maximum size of 20 active connections, causing new connection requests to time out and return HTTP 500 errors.",
+  "evidence": [
+    "Active connections: 20 of 20 (pool_at_maximum=true, pool_size=20)",
+    "Database CPU: 35% (db_max_connections=100)",
+    "2026-12-13 09:30:02 INFO payment-service Traffic spike detected, requests_per_min=900",
+    "2026-12-13 09:32:45 WARNING payment-service Active connections=20 of 20, pool at maximum",
+    "2026-12-13 09:34:05 ERROR payment-service Database connection timeout after 5000ms order_id=1011",
+    "2026-12-13 09:34:06 ERROR payment-service Connection pool exhausted, cannot serve request",
+    "2026-12-13 09:34:06 ERROR payment-service Payment request failed with HTTP 500 order_id=1011",
+    "2026-12-13 09:40:00 INFO payment-service Database server health check OK, cpu=35%"
+  ],
+  "citations": [
+    "Database Connection Pool Exhaustion > Symptoms",
+    "Database Connection Pool Exhaustion > Diagnosis",
+    "Database Connection Pool Exhaustion > Resolution"
+  ],
+  "proposed_action": "increase_pool_size",
+  "new_pool_size": 40,
+  "risks": "Increasing pool size to 40 increases memory consumption and potentially database CPU load, but the DB server is healthy (CPU 35%) and has a max connection limit of 100.",
+  "confidence": "high"
+}
