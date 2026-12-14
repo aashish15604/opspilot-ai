@@ -131,11 +131,13 @@ async def list_incidents(request: Request, user: User = Depends(current_user)) -
     for incident_id, when in reversed(list(reported.items())):  # newest first
         snapshot = await request.state.graph.aget_state(thread_config(incident_id))
         mine = [e for e in events if e.get("incident_id") == incident_id]
+        info = describe(incident_id, snapshot, mine)
         out.append(
             {
                 "incident_id": incident_id,
-                "status": describe(incident_id, snapshot, mine)["status"],
+                "status": info["status"],
                 "reported_at": when,
+                "description": info["incident"],
             }
         )
     return out

@@ -227,3 +227,9 @@ def test_me_returns_the_logged_in_user_but_never_the_key(client):
 def test_me_needs_a_valid_key(client):
     assert client.get("/me").status_code == 401
     assert client.get("/me", headers={"X-API-Key": "nope"}).status_code == 401
+
+def test_the_list_shows_each_incident_description(client):
+    incident_id, _ = waiting_incident(client)
+    listed = client.get("/incidents", headers=VIEW).json()
+    mine = next(i for i in listed if i["incident_id"] == incident_id)
+    assert mine["description"] == "payment service returns HTTP 500 errors"
