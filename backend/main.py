@@ -102,6 +102,9 @@ async def run_investigation(graph, incident_id: str, text: str) -> None:
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+@app.get("/me")
+async def me(user: User = Depends(current_user)) -> dict:
+    return {"name": user.name, "role": user.role}  # never returns the key itself
 
 
 @app.post("/incidents", status_code=202)
