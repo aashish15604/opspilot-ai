@@ -13,6 +13,14 @@ type Incident = {
   description: string | null;
 };
 
+type Simulation = {
+  pool_size: number;
+  active_connections: number;
+  pool_at_maximum: boolean;
+  db_cpu_percent: number;
+  demo_mode: boolean;
+};
+
 const POLL_MS = 5000;
 
 function formatTime(iso: string) {
@@ -25,10 +33,12 @@ function formatTime(iso: string) {
 export default function Board() {
   const { user, error: sessionError } = useSession();
   const [incidents, setIncidents] = useState<Incident[] | null>(null);
+  const [sim, setSim] = useState<Simulation | null>(null);
   const [problem, setProblem] = useState("");
   const [text, setText] = useState("");
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +54,8 @@ export default function Board() {
       }
       setIncidents(await res.json());
       setProblem("");
+      const simRes = await fetch("/api/backend/simulation", { cache: "no-store" });
+      if (simRes.ok) setSim(await simRes.json());
     } catch {
       setProblem("Cannot reach the website's server.");
     }
@@ -84,6 +96,16 @@ export default function Board() {
     }
   }
 
+  async function resetSimulation() {
+    setResetting(true);
+    try {
+      const res = await fetch("/api/backend/simulation/reset", { method: "POST" });
+      if (res.ok) setSim(await res.json());
+    } finally {
+      setResetting(false);
+    }
+  }
+
   const canReport = user?.role === "engineer";
   const waiting = incidents?.filter((i) => i.status === "awaiting_approval").length ?? 0;
   const shownProblem =
@@ -101,6 +123,45 @@ export default function Board() {
       <main className="board">
         <h1 className="board-title display">{headline}</h1>
         <p className="board-sub">Every fix needs an engineer&apos;s decision before anything changes.</p>
+
+        {sim && (
+          <section className="plant" aria-label="Simulated payment service">
+            <div className="plant-head">
+              <h2 className="display">Payment service (simulated)</h2>
+              {canReport && sim.demo_mode && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={resetSimulation}
+                  disabled={resetting}
+                >
+                  {resetting ? "Resetting" : "Reset simulation"}
+                </button>
+              )}
+            </div>
+            <div
+              className="pool"
+              role="img"
+              aria-label={`${sim.active_connections} of ${sim.pool_size} connections in use`}
+            >
+              {Array.from({ length: sim.pool_size }, (_, n) => (
+                <span
+                  key={n}
+                  className={
+                    n < sim.active_connections ? (sim.pool_at_maximum ? "slot full" : "slot used") : "slot"
+                  }
+                />
+              ))}
+            </div>
+            <p className="plant-text">
+              Connection pool: {sim.active_connections} of {sim.pool_size} in use.{" "}
+              {sim.pool_at_maximum
+                ? "The pool is at its maximum, so new requests wait and fail."
+                : "There is room for new requests."}{" "}
+              Database CPU is {sim.db_cpu_percent}%.
+            </p>
+          </section>
+        )}
 
         {canReport ? (
           <form className="report" onSubmit={report} noValidate>

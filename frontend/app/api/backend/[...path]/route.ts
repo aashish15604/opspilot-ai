@@ -4,8 +4,8 @@ import { NextResponse } from "next/server";
 const API = process.env.OPSPILOT_API_URL ?? "http://127.0.0.1:8000";
 
 // Only these API paths may be reached through the website:
-// incidents, one incident, its decision, and its events.
-const ALLOWED = /^incidents(\/[A-Za-z0-9-]{3,40}(\/(decision|events))?)?$/;
+// incidents (list, one, decision, events) and the simulated service (view, reset).
+const ALLOWED = /^(incidents(\/[A-Za-z0-9-]{3,40}(\/(decision|events))?)?|simulation(\/reset)?)$/;
 
 type Context = { params: Promise<{ path: string[] }> };
 

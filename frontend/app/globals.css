@@ -694,3 +694,52 @@ body {
     gap: 0;
   }
 }
+/* ---------- simulated service panel ---------- */
+
+.plant {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  max-width: 44rem;
+}
+
+.plant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.plant-head h2 {
+  font-size: 1.5rem;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0.75rem 0;
+}
+
+.slot {
+  width: 12px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  background: transparent;
+}
+
+.slot.used {
+  background: var(--steel);
+}
+
+.slot.full {
+  background: var(--signal-red);
+}
+
+.plant-text {
+  margin: 0;
+  font-size: 0.9375rem;
+}
