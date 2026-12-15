@@ -64,10 +64,22 @@ function lineLevel(line: string): "error" | "warning" | "info" {
 
 function executionText(x: Execution): string {
   const d = x.detail;
-  if (typeof d === "string") return d;
   if (x.ok && d && typeof d === "object") {
     const r = d as Record<string, unknown>;
     return `Pool size changed from ${String(r.old_pool_size)} to ${String(r.new_pool_size)}`;
+  }
+  if (typeof d === "string") {
+    const larger = d.match(/larger than the current size \((\d+)\)/);
+    if (larger) {
+      return `Refused: the pool is already ${larger[1]}, and the new size must be larger. Nothing changed.`;
+    }
+    if (d.includes("must not exceed")) {
+      return "Refused: the new size is above the allowed maximum. Nothing changed.";
+    }
+    if (/Connect|Timeout|reach/i.test(d)) {
+      return "The fix service could not be reached. Check the pool before trying again.";
+    }
+    return `The fix did not run as expected. Check the pool before trying again. (${d})`;
   }
   return "No details were returned.";
 }
@@ -111,6 +123,7 @@ export default function IncidentPage() {
   const [busy, setBusy] = useState(false);
   const [decisionError, setDecisionError] = useState("");
   const [stamped, setStamped] = useState(false);
+  const [pool, setPool] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -131,6 +144,8 @@ export default function IncidentPage() {
       setProblem("");
       const ev = await fetch(`/api/backend/incidents/${id}/events`, { cache: "no-store" });
       if (ev.ok) setEvents(await ev.json());
+      const sim = await fetch("/api/backend/simulation", { cache: "no-store" });
+      if (sim.ok) setPool((await sim.json()).pool_size);
     } catch {
       setProblem("Cannot reach the website's server.");
     }
@@ -178,6 +193,7 @@ export default function IncidentPage() {
   const working = s?.tone === "working";
   const p = incident?.proposal ?? null;
   const canDecide = user?.role === "engineer" && incident?.status === "awaiting_approval" && p !== null;
+  const poolTooBig = canDecide && p !== null && pool !== null && pool >= p.new_pool_size;
   const replayed = events.some((e) => e.event === "investigation_finished" && e.replay === true);
   const crash = events.find((e) => e.event === "investigation_crashed");
 
@@ -329,6 +345,11 @@ export default function IncidentPage() {
                       )}
 
                       {p && <p className="tag-risk">Risks: {p.risks}</p>}
+                      {poolTooBig && (
+                        <p className="tag-warn">
+                          The pool is already {pool}, so this fix would be refused. You can still reject it.
+                        </p>
+                      )}
 
                       {canDecide &&
                         (confirming ? (
@@ -348,7 +369,7 @@ export default function IncidentPage() {
                           </div>
                         ) : (
                           <div className="tag-actions">
-                            <button type="button" className="btn" disabled={busy} onClick={() => setConfirming(true)}>
+                            <button type="button" className="btn" disabled={busy || poolTooBig} onClick={() => setConfirming(true)}>
                               Approve
                             </button>
                             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => decide("reject")}>
