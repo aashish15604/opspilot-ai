@@ -1,69 +1,176 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import TopBar from "./components/TopBar";
+import { useSession } from "./lib/session";
+import { statusInfo } from "./lib/status";
+
+type Incident = {
+  incident_id: string;
+  status: string;
+  reported_at: string;
+  description: string | null;
+};
+
+const POLL_MS = 5000;
+
+function formatTime(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+export default function Board() {
+  const { user, error: sessionError } = useSession();
+  const [incidents, setIncidents] = useState<Incident[] | null>(null);
+  const [problem, setProblem] = useState("");
+  const [text, setText] = useState("");
+  const [formError, setFormError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/backend/incidents", { cache: "no-store" });
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setProblem(typeof d.detail === "string" ? d.detail : "The incident list could not be loaded.");
+        return;
+      }
+      setIncidents(await res.json());
+      setProblem("");
+    } catch {
+      setProblem("Cannot reach the website's server.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, POLL_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  async function report(e: React.FormEvent) {
+    e.preventDefault();
+    const description = text.trim();
+    if (description.length < 10) {
+      setFormError("Add a little more detail: at least 10 characters.");
+      return;
+    }
+    setBusy(true);
+    setFormError("");
+    try {
+      const res = await fetch("/api/backend/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setFormError(typeof d.detail === "string" ? d.detail : "The incident could not be reported.");
+      } else {
+        setText("");
+        await load();
+      }
+    } catch {
+      setFormError("Cannot reach the website's server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const canReport = user?.role === "engineer";
+  const waiting = incidents?.filter((i) => i.status === "awaiting_approval").length ?? 0;
+  const shownProblem =
+    problem ||
+    (sessionError ? "The OpsPilot API is not reachable. Start it on port 8000, then reload." : "");
+
+  let headline = "Incident board";
+  if (incidents !== null) {
+    headline = waiting > 0 ? `${waiting} waiting for approval` : "Nothing waiting for approval";
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <TopBar user={user} />
+      <main className="board">
+        <h1 className="board-title display">{headline}</h1>
+        <p className="board-sub">Every fix needs an engineer&apos;s decision before anything changes.</p>
+
+        {canReport ? (
+          <form className="report" onSubmit={report} noValidate>
+            <label htmlFor="what">What is failing?</label>
+            <div className="report-row">
+              <input
+                id="what"
+                className="input"
+                value={text}
+                maxLength={2000}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="For example: the payment service returns HTTP 500 errors"
+              />
+              <button className="btn" type="submit" disabled={busy}>
+                {busy ? "Reporting" : "Report incident"}
+              </button>
+            </div>
+            {formError && (
+              <p className="form-error" role="alert">
+                {formError}
+              </p>
+            )}
+          </form>
+        ) : user ? (
+          <p className="board-note">
+            This is a viewer account. You can read incidents, but only engineers can report them or decide on fixes.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        ) : null}
+
+        <section aria-labelledby="ledger-title">
+          <h2 id="ledger-title" className="ledger-title display">
+            Incidents
+          </h2>
+
+          {shownProblem && (
+            <p className="form-error" role="alert">
+              {shownProblem}
+            </p>
+          )}
+
+          {incidents && incidents.length === 0 && (
+            <p className="empty">
+              {canReport
+                ? "No incidents yet. Describe a failure above and OpsPilot starts investigating."
+                : "No incidents have been reported yet."}
+            </p>
+          )}
+
+          {incidents && incidents.length > 0 && (
+            <ul className="ledger">
+              {incidents.map((i) => {
+                const s = statusInfo(i.status);
+                return (
+                  <li key={i.incident_id}>
+                    <Link href={`/incidents/${i.incident_id}`} className={`ledger-row tone-${s.tone}`}>
+                      <span className="lamp" aria-hidden="true" />
+                      <span className="ledger-status display">{s.label}</span>
+                      <span className="ledger-desc">{i.description ?? "No description"}</span>
+                      <span className="ledger-id mono">{i.incident_id}</span>
+                      <time className="ledger-time" dateTime={i.reported_at}>
+                        {formatTime(i.reported_at)}
+                      </time>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </main>
-    </div>
+    </>
   );
 }
