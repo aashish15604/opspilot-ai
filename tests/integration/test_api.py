@@ -233,3 +233,35 @@ def test_the_list_shows_each_incident_description(client):
     listed = client.get("/incidents", headers=VIEW).json()
     mine = next(i for i in listed if i["incident_id"] == incident_id)
     assert mine["description"] == "payment service returns HTTP 500 errors"
+
+    # ---------- the simulated service ----------
+
+def test_anyone_signed_in_can_see_the_simulated_pool(client, monkeypatch):
+    monkeypatch.delenv("OPSPILOT_DEMO", raising=False)
+    body = client.get("/simulation", headers=VIEW).json()
+    assert body["pool_size"] == 20
+    assert body["pool_at_maximum"] is True
+    assert body["demo_mode"] is False
+
+
+def test_the_reset_is_refused_outside_demo_mode(client, monkeypatch):
+    monkeypatch.delenv("OPSPILOT_DEMO", raising=False)
+    increase_pool_size(40, "setup-key")
+    assert client.post("/simulation/reset", headers=ENG).status_code == 403
+    assert load_state()["pool_size"] == 40
+
+
+def test_a_viewer_cannot_reset_even_in_demo_mode(client, monkeypatch):
+    monkeypatch.setenv("OPSPILOT_DEMO", "1")
+    increase_pool_size(40, "setup-key")
+    assert client.post("/simulation/reset", headers=VIEW).status_code == 403
+    assert load_state()["pool_size"] == 40
+
+
+def test_an_engineer_can_reset_in_demo_mode(client, monkeypatch):
+    monkeypatch.setenv("OPSPILOT_DEMO", "1")
+    increase_pool_size(40, "setup-key")
+    r = client.post("/simulation/reset", headers=ENG)
+    assert r.status_code == 200
+    assert r.json()["pool_size"] == 20
+    assert r.json()["demo_mode"] is True

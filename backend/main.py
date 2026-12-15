@@ -14,6 +14,8 @@ from pydantic import BaseModel, Field
 from agent import graph as graph_module
 from agent.graph import ApprovalError, audit, build_graph, decide, start_incident, thread_config
 from backend.auth import User, current_user, require_engineer
+from mcp_server.simulation.state import reset_state
+from mcp_server.tools.diagnostics import get_pool_status
 
 load_dotenv()
 
@@ -45,6 +47,8 @@ class DecisionRequest(BaseModel):
 
 
 # ---------- helpers ----------
+def simulation_view() -> dict:
+    return {**get_pool_status(), "demo_mode": os.environ.get("OPSPILOT_DEMO") == "1"}
 
 def read_events() -> list[dict]:
     path = graph_module.AUDIT_FILE
@@ -105,6 +109,18 @@ async def health() -> dict:
 @app.get("/me")
 async def me(user: User = Depends(current_user)) -> dict:
     return {"name": user.name, "role": user.role}  # never returns the key itself
+@app.get("/simulation")
+async def simulation(user: User = Depends(current_user)) -> dict:
+    return simulation_view()
+
+
+@app.post("/simulation/reset")
+async def reset_simulation(user: User = Depends(require_engineer)) -> dict:
+    if os.environ.get("OPSPILOT_DEMO") != "1":
+        raise HTTPException(status_code=403, detail="Resetting is only available in demo mode")
+    reset_state()
+    audit("simulation_reset", "SIMULATION", by=user.name)
+    return simulation_view()
 
 
 @app.post("/incidents", status_code=202)
