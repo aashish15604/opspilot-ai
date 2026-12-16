@@ -1,6 +1,7 @@
 import os
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypedDict
@@ -52,12 +53,15 @@ def audit(event: str, incident_id: str, **data) -> None:
 
 async def investigate_node(state: IncidentState) -> dict:
     replay = os.environ.get("OPSPILOT_REPLAY") == "1"
+    started = time.monotonic()
     if replay:  # test mode: reuse a recorded real diagnosis, no Gemini call
         recorded = json.loads(RECORDED.read_text(encoding="utf-8"))
         diagnosis = Diagnosis(**recorded).model_dump()
         out = {"diagnosis": diagnosis, "trace": [{"tool": "recorded_diagnosis"}]}
     else:
         out = await investigate(state["incident"])
+    total = round(time.monotonic() - started, 1)
+    model_seconds = [t["seconds"] for t in out.get("timings", []) if t["what"] == "model"]
     diagnosis = out["diagnosis"]
     audit(
         "investigation_finished",
@@ -65,6 +69,9 @@ async def investigate_node(state: IncidentState) -> dict:
         tools_used=[t["tool"] for t in out["trace"]],
         accepted=diagnosis is not None,
         replay=replay,
+        total_seconds=total,
+        model_calls=len(model_seconds),
+        model_seconds=model_seconds,
     )
     return {"diagnosis": diagnosis, "trace": out["trace"]}
 

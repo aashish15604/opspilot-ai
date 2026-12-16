@@ -1,5 +1,6 @@
 import json
 import os
+import time
 
 import anyio
 from dotenv import load_dotenv
@@ -165,6 +166,7 @@ async def investigate(incident: str) -> dict:
     retrieved: set[str] = set()  # "Document > Section" strings the agent has actually seen
     observed_pool: int | None = None
     trace: list[dict] = []
+    timings: list[dict] = []
 
     async with Client(DIAGNOSTICS_URL) as mcp_client:
         tools = (await mcp_client.list_tools()).tools
@@ -177,7 +179,9 @@ async def investigate(incident: str) -> dict:
         history = [types.Content(role="user", parts=[types.Part(text=incident)])]
 
         for step in range(1, MAX_STEPS + 1):
+            started = time.monotonic()
             response = await _generate(gemini, model=model, contents=history, config=config)
+            timings.append({"step": step, "what": "model", "seconds": round(time.monotonic() - started, 1)})
             reply = response.candidates[0].content
             history.append(reply)  # keep exactly as returned (thought signatures)
 
@@ -197,7 +201,7 @@ async def investigate(incident: str) -> dict:
                     diagnosis, problem = _validate(args, retrieved, observed_pool)
                     if diagnosis:
                         trace.append({"step": step, "tool": call.name, "args": {}, "is_error": False, "note": "accepted"})
-                        return {"diagnosis": diagnosis.model_dump(), "trace": trace, "steps": step}
+                        return {"diagnosis": diagnosis.model_dump(), "trace": trace, "steps": step, "timings": timings}
                     payload, is_error, note = {"error": problem}, True, problem
 
                 elif call.name == "search_runbooks":
@@ -220,4 +224,4 @@ async def investigate(incident: str) -> dict:
 
             history.append(types.Content(role="user", parts=answers))
 
-    return {"diagnosis": None, "trace": trace, "steps": MAX_STEPS, "stopped": "step limit reached"}
+    return {"diagnosis": None, "trace": trace, "steps": MAX_STEPS, "stopped": "step limit reached", "timings": timings}
