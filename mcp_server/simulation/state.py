@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from mcp_server.simulation.scenario import scenario_state_overrides
+
 # The pretend payment service. Nothing here touches a real system.
 
 STATE_FILE = Path(__file__).resolve().parent.parent.parent / "storage" / "simulation_state.json"
@@ -14,11 +16,16 @@ DEFAULT_STATE = {
 }
 
 
+def default_state() -> dict:
+    """The starting numbers: the defaults, changed by the active scenario if there is one."""
+    return {**DEFAULT_STATE, **scenario_state_overrides()}
+
+
 def read_all() -> dict:
-    """Return {'state': {...}, 'executions': {...}} from disk, or defaults."""
+    """Return {'state': {...}, 'executions': {...}} from disk, or the starting numbers."""
     if STATE_FILE.exists():
         return json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    return {"state": dict(DEFAULT_STATE), "executions": {}}
+    return {"state": default_state(), "executions": {}}
 
 
 def write_all(data: dict) -> None:

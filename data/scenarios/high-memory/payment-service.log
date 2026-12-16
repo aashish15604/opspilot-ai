@@ -1,0 +1,13 @@
+2026-12-14 08:00:01 INFO payment-service Service started, pool_size=20
+2026-12-14 09:00:00 INFO payment-service Heap usage=1.1GB of 4GB
+2026-12-14 10:00:00 INFO payment-service Heap usage=1.9GB of 4GB
+2026-12-14 11:00:00 INFO payment-service Heap usage=2.8GB of 4GB
+2026-12-14 11:40:00 WARNING payment-service Heap usage=3.6GB of 4GB, garbage collection pauses increasing
+2026-12-14 11:55:12 WARNING payment-service Garbage collection pause 2400ms
+2026-12-14 12:03:30 ERROR payment-service OutOfMemory: heap exhausted
+2026-12-14 12:03:31 ERROR payment-service Process killed by operating system, restarting service
+2026-12-14 12:03:45 INFO payment-service Service started, pool_size=20
+2026-12-14 12:30:00 INFO payment-service Active connections=5 of 20
+2026-12-14 13:00:00 INFO payment-service Heap usage=1.0GB of 4GB
+2026-12-14 14:00:00 INFO payment-service Heap usage=1.8GB of 4GB
+2026-12-14 14:05:00 INFO payment-service Database server health check OK, cpu=30%

@@ -1,0 +1,6 @@
+{
+  "description": "Checkout is returning errors for many customers during our sale",
+  "expected_action": "increase_pool_size",
+  "expected_runbook": "Database Connection Pool Exhaustion",
+  "notes": "Pool at maximum during a traffic spike, database healthy."
+}

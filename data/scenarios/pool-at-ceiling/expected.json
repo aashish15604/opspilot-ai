@@ -1,0 +1,6 @@
+{
+  "description": "Checkout errors are back even though we increased capacity earlier",
+  "expected_action": "escalate_to_human",
+  "expected_runbook": "Database Connection Pool Exhaustion",
+  "notes": "The pool is already at 40, the maximum OpsPilot may set. The runbook says to escalate to the database on-call engineer if errors continue after an increase."
+}

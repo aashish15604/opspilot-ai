@@ -1,5 +1,6 @@
 import pytest
 
+from mcp_server.simulation import scenario
 from mcp_server.simulation import state as sim_state
 
 
@@ -12,3 +13,4 @@ def anyio_backend():
 def isolated_simulation_state(tmp_path, monkeypatch):
     """Every test gets its own fresh pretend service, never the real saved one."""
     monkeypatch.setattr(sim_state, "STATE_FILE", tmp_path / "simulation_state.json")
+    monkeypatch.setattr(scenario, "ACTIVE_FILE", tmp_path / "active_scenario.txt")

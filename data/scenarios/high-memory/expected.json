@@ -1,0 +1,6 @@
+{
+  "description": "The payment service keeps restarting and customers see slow responses",
+  "expected_action": "escalate_to_human",
+  "expected_runbook": "High Memory Usage",
+  "notes": "Memory climbs until the service is killed. Restarting is not an allowed action, so a person must act."
+}

@@ -1,0 +1,6 @@
+{
+  "description": "A few customers say checkout felt slow earlier",
+  "expected_action": "escalate_to_human",
+  "expected_runbook": null,
+  "notes": "Nothing is clearly wrong in the logs. The honest answer is that the evidence is insufficient."
+}

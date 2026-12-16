@@ -1,0 +1,9 @@
+2026-12-14 18:00:01 INFO payment-service Service started, pool_size=20
+2026-12-14 18:05:12 INFO payment-service Payment processed order_id=7001 duration_ms=190
+2026-12-14 18:10:44 INFO payment-service Payment processed order_id=7002 duration_ms=215
+2026-12-14 18:15:03 INFO payment-service Active connections=8 of 20
+2026-12-14 18:20:30 INFO payment-service Payment processed order_id=7003 duration_ms=205
+2026-12-14 18:25:18 WARNING payment-service Response time above target, p95_ms=900
+2026-12-14 18:30:02 INFO payment-service Payment processed order_id=7004 duration_ms=240
+2026-12-14 18:35:00 INFO payment-service Active connections=9 of 20
+2026-12-14 18:40:00 INFO payment-service Database server health check OK, cpu=33%

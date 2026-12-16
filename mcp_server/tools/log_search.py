@@ -1,7 +1,13 @@
 from pathlib import Path
 
+from mcp_server.simulation.scenario import scenario_log_path
+
 LOG_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "logs" / "payment-service.log"
 ALLOWED_LEVELS = {"INFO", "WARNING", "ERROR"}
+
+
+def _log_file() -> Path:
+    return scenario_log_path() or LOG_FILE
 
 
 def search_logs(keyword: str | None = None, level: str | None = None, limit: int = 20) -> dict:
@@ -13,7 +19,7 @@ def search_logs(keyword: str | None = None, level: str | None = None, limit: int
     limit = max(1, min(limit, 50))  # never return more than 50 lines
 
     matches = []
-    for line in LOG_FILE.read_text(encoding="utf-8").splitlines():
+    for line in _log_file().read_text(encoding="utf-8").splitlines():
         parts = line.split(" ", 4)  # date, time, level, service, message
         if len(parts) < 5:
             continue

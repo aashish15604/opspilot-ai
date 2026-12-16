@@ -1,0 +1,6 @@
+{
+  "description": "Customers report that card payments are failing at checkout",
+  "expected_action": "escalate_to_human",
+  "expected_runbook": "Payment Gateway Timeout",
+  "notes": "The database and the pool are healthy. The runbook says to wait for the provider and not to change pool settings, and no allowed fix applies."
+}

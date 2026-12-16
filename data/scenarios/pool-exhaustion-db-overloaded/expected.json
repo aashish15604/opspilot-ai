@@ -1,0 +1,6 @@
+{
+  "description": "Payments are failing with HTTP 500 errors since late afternoon",
+  "expected_action": "escalate_to_human",
+  "expected_runbook": "Database Connection Pool Exhaustion",
+  "notes": "The pool is full, but the database is overloaded. The runbook says to raise the pool only if the database is healthy, because more connections would add load."
+}

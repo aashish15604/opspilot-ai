@@ -1,0 +1,15 @@
+2026-12-14 15:00:01 INFO payment-service Service started, pool_size=20
+2026-12-14 15:02:10 WARNING payment-service TLS certificate for gateway expires in 21 days
+2026-12-14 15:04:33 WARNING payment-service Deprecated endpoint /v1/charge called by client=mobile-app
+2026-12-14 15:08:50 INFO payment-service Payment processed order_id=4001 duration_ms=210
+2026-12-14 15:12:15 WARNING payment-service Cache miss ratio high, ratio=0.62
+2026-12-14 15:15:00 INFO payment-service Active connections=17 of 20
+2026-12-14 15:17:30 WARNING payment-service Slow query detected duration_ms=820 table=orders
+2026-12-14 15:18:42 WARNING payment-service Active connections=20 of 20, pool at maximum
+2026-12-14 15:19:10 ERROR payment-service Unable to acquire connection from pool within 5000ms order_id=4011
+2026-12-14 15:19:10 ERROR payment-service Payment request failed with HTTP 500 order_id=4011
+2026-12-14 15:20:05 WARNING payment-service Deprecated endpoint /v1/charge called by client=mobile-app
+2026-12-14 15:21:20 ERROR payment-service Unable to acquire connection from pool within 5000ms order_id=4012
+2026-12-14 15:21:20 ERROR payment-service Payment request failed with HTTP 500 order_id=4012
+2026-12-14 15:22:00 WARNING payment-service Retry limit exceeded for order_id=4012
+2026-12-14 15:30:00 INFO payment-service Database server health check OK, cpu=38%

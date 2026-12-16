@@ -1,0 +1,6 @@
+{
+  "description": "Some payments fail with server errors, mostly in the afternoon",
+  "expected_action": "increase_pool_size",
+  "expected_runbook": "Database Connection Pool Exhaustion",
+  "notes": "Same root cause as the baseline, but different wording and unrelated warnings."
+}

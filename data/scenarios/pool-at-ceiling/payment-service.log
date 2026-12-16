@@ -1,0 +1,12 @@
+2026-12-14 17:00:01 INFO payment-service Service started, pool_size=40
+2026-12-14 17:05:10 INFO payment-service Payment processed order_id=6001 duration_ms=200
+2026-12-14 17:10:00 INFO payment-service Pool size was increased from 20 to 40 by an engineer earlier today
+2026-12-14 17:20:15 INFO payment-service Active connections=31 of 40
+2026-12-14 17:25:40 WARNING payment-service Active connections=40 of 40, pool at maximum
+2026-12-14 17:26:12 ERROR payment-service Database connection timeout after 5000ms order_id=6011
+2026-12-14 17:26:13 ERROR payment-service Connection pool exhausted, cannot serve request
+2026-12-14 17:26:13 ERROR payment-service Payment request failed with HTTP 500 order_id=6011
+2026-12-14 17:28:30 ERROR payment-service Database connection timeout after 5000ms order_id=6012
+2026-12-14 17:28:31 ERROR payment-service Connection pool exhausted, cannot serve request
+2026-12-14 17:28:31 ERROR payment-service Payment request failed with HTTP 500 order_id=6012
+2026-12-14 17:35:00 INFO payment-service Database server health check OK, cpu=44%

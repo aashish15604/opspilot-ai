@@ -1,0 +1,14 @@
+2026-12-13 14:00:01 INFO payment-service Service started, pool_size=20
+2026-12-13 14:05:12 INFO payment-service Payment processed order_id=2001 duration_ms=190
+2026-12-13 14:10:44 INFO payment-service Payment processed order_id=2002 duration_ms=205
+2026-12-13 14:15:03 INFO payment-service Active connections=6 of 20
+2026-12-13 14:20:30 INFO payment-service Payment processed order_id=2003 duration_ms=230
+2026-12-13 14:22:10 WARNING payment-service Gateway response slow, latency_ms=4200
+2026-12-13 14:23:05 ERROR payment-service Gateway request timed out after 10000ms order_id=2004
+2026-12-13 14:23:06 ERROR payment-service Upstream gateway unavailable, cannot charge card
+2026-12-13 14:23:06 ERROR payment-service Payment request failed with HTTP 502 order_id=2004
+2026-12-13 14:24:15 ERROR payment-service Gateway request timed out after 10000ms order_id=2005
+2026-12-13 14:24:16 ERROR payment-service Upstream gateway unavailable, cannot charge card
+2026-12-13 14:24:16 ERROR payment-service Payment request failed with HTTP 502 order_id=2005
+2026-12-13 14:26:40 WARNING payment-service Retry limit exceeded for order_id=2005
+2026-12-13 14:30:00 INFO payment-service Database server health check OK, cpu=28%
