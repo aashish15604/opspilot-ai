@@ -57,3 +57,11 @@ def test_the_procedure_needs_evidence_and_a_runbook_search():
 
 def test_rejected_submissions_are_counted():
     assert score(EXPECTED, make_out(rejected=2))["rejected_submissions"] == 2
+
+def test_tool_arguments_and_evidence_are_recorded():
+    out = make_out()
+    out["diagnosis"]["evidence"] = ["Active connections: 20 of 20"]
+    out["trace"][0]["args"] = {"level": "ERROR"}
+    s = score(EXPECTED, out)
+    assert s["tool_calls"][0] == {"tool": "get_pool_status", "args": {"level": "ERROR"}}
+    assert s["evidence"] == ["Active connections: 20 of 20"]

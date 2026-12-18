@@ -40,6 +40,8 @@ def score(expected: dict, out: dict) -> dict:
         "followed_procedure": any(t in DIAGNOSTIC_TOOLS for t in tools) and "search_runbooks" in tools,
         "rejected_submissions": sum(1 for t in trace if t["tool"] == "submit_diagnosis" and t.get("is_error")),
         "tools_used": tools,
+        "tool_calls": [{"tool": t["tool"], "args": t.get("args", {})} for t in trace],
+        "evidence": diagnosis.get("evidence", []) if diagnosis else [],
         "steps": out.get("steps"),
         "model_calls": len(out.get("timings", [])),
         "model_seconds": [t["seconds"] for t in out.get("timings", [])],
@@ -110,7 +112,7 @@ def one_line(row: dict) -> str:
     )
 
 
-async def main(limit: int, only: str | None) -> None:
+async def main(limit: int, only: str | None, force: bool) -> None:
     model = os.environ.get("GEMINI_MODEL")
     if not model:
         raise SystemExit("GEMINI_MODEL is empty. Set it in .env.")
@@ -126,6 +128,8 @@ async def main(limit: int, only: str | None) -> None:
         for r in read_results()
         if r.get("model") == model and r.get("thinking", "default") == thinking and r.get("status") == "ok"
     }
+    if force:
+        done = set()  # re-run on purpose; the earlier rows stay in the file
     todo = [n for n in scenarios if n not in done][:limit]
     if not todo:
         print("Nothing to run: every selected scenario already has a result for this model and thinking level.")
@@ -170,7 +174,12 @@ def report() -> None:
         )
     n = len(latest)
     with_runbook = [r for r in latest.values() if r["runbook_cited"] is not None]
-    print(f"\nScenarios completed: {n} of {len(load_scenarios())}, one run each")
+    runs = sum(
+        1
+        for r in read_results()
+        if r.get("model") == model and r.get("thinking", "default") == thinking and r.get("status") == "ok"
+    )
+    print(f"\nScenarios completed: {n} of {len(load_scenarios())} (latest run of each; {runs} runs in the file)")
     print(f"Accepted a valid diagnosis : {sum(r['accepted'] for r in latest.values())} of {n}")
     print(f"Proposed the right action  : {sum(r['action_correct'] for r in latest.values())} of {n}")
     print(f"Cited the right runbook    : {sum(1 for r in with_runbook if r['runbook_cited'])} of {len(with_runbook)}")
@@ -183,8 +192,11 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=2, help="maximum scenarios to run this time")
     parser.add_argument("--only", help="run a single scenario by name")
     parser.add_argument("--report", action="store_true", help="print the table of saved results")
+    parser.add_argument("--force", action="store_true", help="re-run a scenario that already has a result (needs --only)")
     args = parser.parse_args()
+    if args.force and not args.only:
+        parser.error("--force needs --only")
     if args.report:
         report()
     else:
-        anyio.run(main, args.limit, args.only)
+        anyio.run(main, args.limit, args.only, args.force)
