@@ -226,3 +226,24 @@ async def test_a_reply_without_a_tool_request_is_nudged_to_finish(rig):
     assert result["diagnosis"] is not None
     texts = [p.text for c in models.calls[1]["contents"] for p in (c.parts or []) if p.text]
     assert any("submit_diagnosis" in t for t in texts)
+
+async def test_the_thinking_level_is_passed_to_the_model_when_set(rig, monkeypatch):
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "low")
+    models = rig.install([turn(("search_runbooks", {"query": "pool"})), turn(("submit_diagnosis", GOOD))])
+    await investigator.investigate(INCIDENT)
+    assert "low" in str(models.calls[0]["config"].thinking_config.thinking_level).lower()
+
+
+async def test_the_models_default_thinking_is_kept_when_nothing_is_set(rig, monkeypatch):
+    monkeypatch.delenv("GEMINI_THINKING_LEVEL", raising=False)
+    models = rig.install([turn(("search_runbooks", {"query": "pool"})), turn(("submit_diagnosis", GOOD))])
+    await investigator.investigate(INCIDENT)
+    assert models.calls[0]["config"].thinking_config is None
+
+
+async def test_an_unknown_thinking_level_is_refused_before_any_model_call(rig, monkeypatch):
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "extreme")
+    models = rig.install([])
+    with pytest.raises(SystemExit):
+        await investigator.investigate(INCIDENT)
+    assert models.calls == []

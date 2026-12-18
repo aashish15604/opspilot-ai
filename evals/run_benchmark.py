@@ -17,6 +17,9 @@ from mcp_server.simulation.state import reset_state
 RESULTS = Path(__file__).resolve().parent / "results" / "benchmark.jsonl"
 DIAGNOSTIC_TOOLS = {"get_pool_status", "search_logs"}
 
+def current_thinking() -> str:
+    return os.environ.get("GEMINI_THINKING_LEVEL", "").strip().lower() or "default"
+
 
 def score(expected: dict, out: dict) -> dict:
     """Compare one investigation with the written expected answer."""
@@ -82,6 +85,7 @@ async def run_one(name: str, expected: dict, model: str) -> dict:
     row = {
         "scenario": name,
         "model": model,
+        "thinking": current_thinking(),
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "expected_action": expected["expected_action"],
         "expected_runbook": expected["expected_runbook"],
@@ -116,13 +120,18 @@ async def main(limit: int, only: str | None) -> None:
             raise SystemExit(f"Unknown scenario: {only}")
         scenarios = {only: scenarios[only]}
 
-    done = {r["scenario"] for r in read_results() if r.get("model") == model and r.get("status") == "ok"}
+    thinking = current_thinking() 
+    done = {
+        r["scenario"]
+        for r in read_results()
+        if r.get("model") == model and r.get("thinking", "default") == thinking and r.get("status") == "ok"
+    }
     todo = [n for n in scenarios if n not in done][:limit]
     if not todo:
-        print("Nothing to run: every selected scenario already has a result for this model.")
+        print("Nothing to run: every selected scenario already has a result for this model and thinking level.")
         return
 
-    print(f"Model: {model}. Running {len(todo)} scenario(s): {', '.join(todo)}")
+    print(f"Model: {model} (thinking: {thinking}). Running {len(todo)} scenario(s): {', '.join(todo)}")
     try:
         for name in todo:
             print(f"\n--- {name} ---")
@@ -140,9 +149,10 @@ async def main(limit: int, only: str | None) -> None:
 
 def report() -> None:
     model = os.environ.get("GEMINI_MODEL")
+    thinking = current_thinking()
     latest: dict[str, dict] = {}
     for r in read_results():
-        if r.get("model") == model and r.get("status") == "ok":
+        if r.get("model") == model and r.get("thinking", "default") == thinking and r.get("status") == "ok":
             latest[r["scenario"]] = r
     if not latest:
         print("No results yet for this model.")
@@ -151,7 +161,7 @@ def report() -> None:
     def yn(value):
         return "-" if value is None else ("yes" if value else "no")
 
-    print(f"Model: {model}")
+    print(f"Model: {model} (thinking: {thinking})")
     print(f"{'scenario':32}{'expected':20}{'got':20}{'right':7}{'runbook':9}{'calls':7}{'sec':>7}")
     for name, r in sorted(latest.items()):
         print(

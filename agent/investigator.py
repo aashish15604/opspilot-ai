@@ -161,6 +161,9 @@ async def investigate(incident: str) -> dict:
     model = os.environ.get("GEMINI_MODEL")
     if not model:
         raise SystemExit("GEMINI_MODEL is empty. Set it in .env.")
+    thinking = os.environ.get("GEMINI_THINKING_LEVEL", "").strip().lower()
+    if thinking not in ("", "minimal", "low", "medium", "high"):
+        raise SystemExit("GEMINI_THINKING_LEVEL must be empty, minimal, low, medium or high.")
     gemini = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
     retrieved: set[str] = set()  # "Document > Section" strings the agent has actually seen
@@ -175,6 +178,7 @@ async def investigate(incident: str) -> dict:
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
             tools=[types.Tool(function_declarations=declarations)],
+            thinking_config=types.ThinkingConfig(thinking_level=thinking) if thinking else None,
         )
         history = [types.Content(role="user", parts=[types.Part(text=incident)])]
 
