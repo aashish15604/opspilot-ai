@@ -13,6 +13,16 @@ OpsPilot AI is a simulated IT incident-response assistant. When a service fails,
 7. Only after approval does the backend call the separate fix server, which re-checks its own limits.
 8. Every step, including refused approvals, is written to an append-only audit log.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Login](docs/images/login.jpg) | ![Incident board](docs/images/board.jpg) |
+| ![A proposal waiting for approval](docs/images/incident-waiting.jpg) | ![After approval, the fix applied](docs/images/incident-applied.jpg) |
+| ![A fix refused by the tool's own limit even after approval](docs/images/incident-failed.jpg) | |
+
+The yellow tag is the approval gate. It turns green when a fix is applied, red when the fix tool refuses, and navy when an engineer rejects. The screenshots use a recorded diagnosis (no live AI call) for the incident being approved.
+
 ## Architecture
 
 ```
